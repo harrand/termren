@@ -18,6 +18,15 @@ term_reset_cursor_pos : func(->)
 	linux_write(1, "\x1b[H", 3);
 };
 
+term_set_cursor_pos : func(x : u16, y : u16 ->)
+{
+	linux_write(1, "\x1b[", 2);
+	putuint(x);
+	putchar(':');
+	putuint(y);
+	putchar('H');
+};
+
 term_hide_cursor : func(->)
 {
 	linux_write(1, "\x1b[?25l", 6);

@@ -221,6 +221,11 @@ linux_dup2 : func(oldfd : s32, newfd : s32 -> linux_errno)
 	return syscall2(33, oldfd, newfd)@s32@linux_errno;
 };
 
+linux_nanosleep : func(req : linux_timespec?, remain : linux_timespec mut? -> s32)
+{
+	return syscall2(35, req, remain);
+};
+
 linux_fstatat : func(dirfd : s32, filename : u8?, statbuf : linux_stat_t mut?, flag : s32 -> linux_errno)
 {
 	return syscall4(262, dirfd, filename, statbuf, flag)@s32@linux_errno;
