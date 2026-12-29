@@ -1,29 +1,6 @@
-== build ==
-{
-	$output_name("termren");
-	$add_source_directory_recursive("src");
-	$define(is_debug);
-};
-
-== debug ==
-{
-	$set_optimization(0);
-	$debug_symbols(true);
-	is_debug ::= true;
-	build();
-};
-
-== release ==
-{
-	$set_optimization(3);
-	$debug_symbols(false);
-	is_debug ::= false;
-	build();
-};
-
 == default ==
 {
-	debug();
+	$add_source_directory_recursive("src");
 };
 
 global_arena_value : arena mut;
@@ -103,13 +80,14 @@ game_main : func(-> v0)
 	setup_arenas();
 	setup_signal_handler();
 	term_enable_alt();
-	//term_hide_cursor();
+	term_hide_cursor();
 	term_reset_cursor_pos();
+	term_init();
 	while(!exiting)
 	{
-		game_update();
+		term_update();
 	}
-	//term_show_cursor();
+	term_show_cursor();
 	term_disable_alt();
 	linux_exit(0);
 };
@@ -122,28 +100,4 @@ nanosleep : func(nanos : u64 ->)
 		.tv_nsec := nanos;
 	};
 	linux_nanosleep(ref req, zero);
-};
-
-a : u16 mut := 1;
-b : u16 mut := 1;
-
-game_update : func(->)
-{
-	term_clear();
-	a = a + 1;
-	if(a > 25)
-	{
-		a = 1;
-		b = b + 4;
-	}
-	if(b > 80)
-	{
-		b = 1;
-	}
-	term_set_cursor_pos(a, b);
-	putchar('A');
-	putchar('A');
-	putchar('A');
-	putchar('A');
-	nanosleep(1000000);
 };

@@ -1,0 +1,86 @@
+== default ==
+{
+	$output_name("termsnow");
+	$add_build_file("termren.sy", "default");
+};
+
+snow_data_t : struct
+{
+	width : u16;
+	height : u16;
+	bitmap : u8[1024][1024];
+	drifts : u8[1024];
+};
+snow_data : snow_data_t mut := zero;
+
+seed : u64 mut := 0;
+rand : func(max : u64 -> u64)
+{
+	out ::= (seed * 22695477 + 108947534875983749) % ((seed - 1) % 99999999999);
+	seed = (out << 6) ^ 0xf765f8765f;
+	return out % max;
+};
+
+snow_draw : func(->)
+{
+	row : u16;
+	col : u16;
+
+	for(row = 0; row < snow_data.height; row = row + 1)
+	{
+		term_set_cursor_pos(row + 1, 1);
+		for(col = 0; col < snow_data.width; col = col + 1)
+		{
+			if([[snow_data.bitmap # (row)] # col] != zero)
+			{
+				putchar('*');
+			}
+			else
+			{
+				putchar(' ');
+			}
+		}
+	}
+};
+
+snow_update : func(->)
+{
+	row : s16;
+	col : s16;
+
+	for(row = snow_data.height - 2; row >= 0; row = row - 1)
+	{
+		for(col = 0; col < snow_data.width@s16; col = col + 1)
+		{
+			this_snow ::= [snow_data.bitmap # row] # col;
+			next_snow ::= [snow_data.bitmap # (row + 1)] # col;
+			is_next : bool mut := false;
+			if(([this_snow] != zero) == ([next_snow] == zero))
+			{
+				[next_snow] = [this_snow];
+				[this_snow] = 0;
+				is_next = true;
+			}
+		}
+	}
+
+	// spawn "random" new snow bit.
+	randnum ::= rand(snow_data.width@_);
+	[[snow_data.bitmap # 0] # randnum] = 1;
+	[snow_data.drifts # randnum] = rand(100)@u8;
+};
+
+term_init : func(->)
+{
+	snow_data.width = 80;
+	snow_data.height = 80;
+	[[snow_data.bitmap # 0] # 0] = 1;
+};
+
+term_update : func(->)
+{
+	term_clear();
+	snow_update();
+	snow_draw();
+	nanosleep(50000000);
+};
