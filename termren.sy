@@ -1,0 +1,116 @@
+== build ==
+{
+	$output_name("termren");
+	$add_source_directory_recursive("src");
+	$define(is_debug);
+};
+
+== debug ==
+{
+	$set_optimization(0);
+	$debug_symbols(true);
+	is_debug ::= true;
+	build();
+};
+
+== release ==
+{
+	$set_optimization(3);
+	$debug_symbols(false);
+	is_debug ::= false;
+	build();
+};
+
+== default ==
+{
+	debug();
+};
+
+global_arena_value : arena mut;
+global_arena : arena mut? mut;
+
+setup_arenas : func(-> v0)
+{
+	global_arena = ref global_arena_value;
+	arena_create_virtual(8000000000, 4096 * 1024, global_arena);
+	global_arena.aalign = 16;
+};
+
+collect_args_linux : asm(_ : u64 weak, _ : u64 weak, _ : u64 weak ->)
+{
+	// [rsp] = argc
+	mov $0, QWORD PTR [rsp]
+	// [rsp + 8] = argv + 0
+	lea rax, QWORD PTR [rsp + 8]
+	mov $1, rax
+	// [rsp + 16 * (argc * 8)] = envp
+	lea rax, QWORD PTR [rsp + 16]
+	mov rbx, $0
+	shl rbx, imm8 3
+	add rax, rbx
+	mov $2, rax
+};
+
+argc : s64 mut;
+argv : u8?? mut;
+envp : u8?? mut;
+
+exiting : bool mut := false;
+
+$entrypoint $bare
+game_entrypoint : func(-> v0)
+{
+	collect_args_linux(ref argc, ref argv, ref envp);
+	game_main();
+};
+
+setup_signal_handler : func(->)
+{
+	act ::= linux_sigaction mut
+	{
+		.handler := game_signal_handler_ctrlc;
+		.flags := 0x14000000;
+		.restorer := game_signal_restorer_ctrlc;
+		.mask := zero;
+	};
+	ret ::= linux_rt_sigaction(2, ref act, zero, 8);
+	if(ret != zero)
+	{
+		putzstr("linux_rt_sigaction returned \0");
+		putsint(ret);
+		linux_exit(-1);
+	}
+};
+
+debugbreak : asm(->)
+{
+	int3
+};
+
+game_signal_handler_ctrlc : func(signum : s32 ->) abi_sysv
+{
+	exiting = true;
+};
+
+$bare
+game_signal_restorer_ctrlc : func(->) abi_sysv
+{
+	syscall0(15);
+};
+
+game_main : func(-> v0)
+{
+	setup_arenas();
+	setup_signal_handler();
+	term_enable_alt();
+	term_hide_cursor();
+	term_reset_cursor_pos();
+	putchar('A');
+	while(!exiting)
+	{
+	}
+	term_show_cursor();
+	term_disable_alt();
+	linux_exit(0);
+};
+

@@ -1,0 +1,167 @@
+putchars : func(chars : u8?, count : u64 ->)
+{
+	linux_write(1, chars, count);
+};
+
+putzstr : func(z : u8? ->)
+{
+	putchars(z, zstrlen(z));
+};
+
+putchar : func(c : u8 ->)
+{
+	storage : u8 := c;
+	putchars(ref storage, 1);
+};
+
+putuint : func(i : u64 weak ->)
+{
+	if(i > 9)
+	{
+		putuint(i / 10);
+	}
+	digit ::= i - ((i / 10) * 10);
+	putchar(digit + '0');
+};
+
+putsint : func(i : s64 weak ->)
+{
+	if(i < 0)
+	{
+		putchar('-');
+		putuint(-i@u64);
+	}
+	else
+	{
+		putuint(i@u64);
+	}
+};
+
+putfloat : func(f : f64 ->)
+{
+	if(f < 0.0)
+	{
+		if(f != f)
+		{
+			putzstr("NaN\0");
+			return;
+		}
+		putchar('-');
+		putfloat(-f);
+		return;
+	}
+	
+	scale ::= 10000000000.0; // 10^10
+
+	// Multiply first, then add 0.5 to round, then cast to integer
+
+	int_part ::= f@s64;
+	decimal_part ::= ((f - int_part@f64) * scale + 0.5)@s64;
+
+	putuint(int_part);
+	putchar('.');
+
+	// Pad leading zeros for decimal part (up to 10 digits)
+	divisor : s64 mut := 1000000000; // 10^9
+	while(divisor > 0)
+	{
+		if(decimal_part < divisor)
+		{
+			putchar('0');
+		}
+		divisor = divisor / 10;
+	}
+
+	putuint(decimal_part);
+};
+
+puterr : func(e : err ->)
+{
+	putzstr([err_names # e@s64]);
+	putzstr(": \0");
+	putzstr([err_descriptions # e@s64]);
+	putchar('\n');
+};
+
+
+putcol : enum
+{
+	.reset := 0;
+	.red := 1;
+	.red_underline := 2;
+	.yellow := 3;
+	.yellow_underline := 4;
+	.blue := 5;
+	.blue_underline := 6;
+	.green := 7;
+	.green_underline := 8;
+};
+
+putcol_tbl ::= func(->)[countof putcol]
+{
+	.0 := colour_reset;
+	.1 := colour_red;
+	.2 := colour_red_underline;
+	.3 := colour_yellow;
+	.4 := colour_yellow_underline;
+	.5 := colour_blue;
+	.6 := colour_blue_underline;
+	.7 := colour_green;
+	.8 := colour_green_underline;
+};
+
+put_setcol : func(col : putcol ->)
+{
+	[putcol_tbl # col@s64]();
+};
+
+colour_red : func(->)
+{
+	linux_write(1, "\x1b[91m", 5);
+};
+
+colour_red_underline : func(->)
+{
+	linux_write(1, "\x1b[4;91m", 7);
+};
+
+colour_dark_red : func(->)
+{
+	linux_write(1, "\x1b[0;31m", 7);
+};
+
+colour_yellow : func(->)
+{
+	linux_write(1, "\x1b[1;33m", 7);
+};
+
+colour_yellow_underline : func(->)
+{
+	linux_write(1, "\x1b[4;93m", 7);
+};
+
+colour_blue : func(->)
+{
+	linux_write(1, "\x1b[96m", 5);
+};
+
+colour_blue_underline : func(->)
+{
+	linux_write(1, "\x1b[4;96m", 7);
+};
+
+colour_green : func(->)
+{
+	linux_write(1, "\x1b[92m", 5);
+};
+
+colour_green_underline : func(->)
+{
+	linux_write(1, "\x1b[4;92m", 7);
+};
+
+colour_reset : func(->)
+{
+	linux_write(1, "\x1b[0m", 4);
+};
+

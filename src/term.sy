@@ -1,0 +1,29 @@
+term_enable_alt : func(->)
+{
+	linux_write(1, "\x1b[?1049h", 8);
+};
+
+term_disable_alt : func(->)
+{
+	linux_write(1, "\x1b[?1049l", 8);
+};
+
+term_clear : func(->)
+{
+	linux_write(1, "\x1b[2J\x1b[H", 7);
+};
+
+term_reset_cursor_pos : func(->)
+{
+	linux_write(1, "\x1b[H", 3);
+};
+
+term_hide_cursor : func(->)
+{
+	linux_write(1, "\x1b[?25l", 6);
+};
+
+term_show_cursor : func(->)
+{
+	linux_write(1, "\x1b[?25h", 6);
+};

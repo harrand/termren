@@ -1,0 +1,354 @@
+// linux syscall abi (x64)
+syscall0 : asm(rax : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall1 : asm(rax : u64 weak, rdi : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall2 : asm(rax : u64 weak, rdi : u64 weak, rsi : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall3 : asm(rax : u64 weak, rdi : u64 weak, rsi : u64 weak, rdx : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall4 : asm(rax : u64 weak, rdi : u64 weak, rsi : u64 weak, rdx : u64 weak, r10 : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall5 : asm(rax : u64 weak, rdi : u64 weak, rsi : u64 weak, rdx : u64 weak, r10 : u64 weak, r8 : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+syscall6 : asm(rax : u64 weak, rdi : u64 weak, rsi : u64 weak, rdx : u64 weak, r10 : u64 weak, r8 : u64 weak, r9 : u64 weak, rcx : clobber, r11 : clobber -> rax : u64 weak)
+{
+	syscall
+};
+
+linux_errno : enum(s32)
+{
+	.EPERM := -1;
+	.ENOENT := -2;
+	.ESRCH := -3;
+	.EINTR := -4;
+	.EIO := -5;
+	.ENXIO := -6;
+	.E2BIG := -7;
+	.ENOEXEC := -8;
+	.EBADF := -9;
+	.ECHILD := -10;
+	.EAGAIN := -11;
+	.ENOMEM := -12;
+	.EACCES := -13;
+	.EFAULT := -14;
+	.ENOTBLK := -15;
+	.EBUSY := -16;
+	.EEXIST := -17;
+	.EXDEV := -18;
+	.ENODEV := -19;
+	.ENOTDIR := -20;
+	.EISDIR := -21;
+	.EINVAL := -22;
+	.ENFILE := -23;
+	.EMFILE := -24;
+	.ENOTTY := -25;
+	.ETXTBSY := -26;
+	.EFBIG := -27;
+	.ENOSPC := -28;
+	.ESPIPE := -29;
+	.EROFS := -30;
+	.EMLINK := -31;
+	.EPIPE := -32;
+	.EDOM := -33;
+	.ERANGE := -34;
+	.EDEADLK := -35;
+	.ENAMETOOLONG := -36;
+	.ENOLCK := -37;
+	.ENOSYS := -38;
+	.ENOTEMPTY := -39;
+	.ELOOP := -40;
+	.NOTIMPL1 := -41;
+	.ENOMSG := -42;
+	.EIDRM := -43;
+	.ECHRNG := -44;
+	.EL2NSYNC := -45;
+	.EL3HLT := -46;
+	.EL3RST := -47;
+	.ELNRNG := -48;
+	.EUNATCH := -49;
+	.ENOCSI := -50;
+	.EL2HLT := -51;
+	.EBADE := -52;
+	.EBADR := -53;
+	.EXFULL := -54;
+	.ENOANO := -55;
+	.EBADRQC := -56;
+	.EBADSLT := -57;
+	.NOTIMPL2 := -58;
+	.EBFONT := -59;
+	.ENOSTR := -60;
+	.ENODATA := -61;
+	.ETIME := -62;
+	.ENOSR := -63;
+	.ENONET := -64;
+	.ENOPKG := -65;
+	.EREMOTE := -66;
+	.ENOLINK := -67;
+	.EADV := -68;
+	.ESRMNT := -69;
+	.ECOMM := -70;
+	.EPROTO := -71;
+	.EMULTIHOP := -72;
+	.EDOTDOT := -73;
+	.EBADMSG := -74;
+	.EOVERFLOW := -75;
+	.ENOTUNIQ := -76;
+	.EBADFD := -77;
+	.EREMCHG := -78;
+	.ELIBACC := -79;
+	.ELIBBAD := -80;
+	.ELIBSCN := -81;
+	.ELIBMAX := -82;
+	.ELIBEXEC := -83;
+	.EILSEQ := -84;
+	.ERESTART := -85;
+	.ESTRPIPE := -86;
+	.EUSERS := -87;
+	.ENOTSOCK := -88;
+	.EDESTADDRREQ := -89;
+	.EMSGSIZE := -90;
+	.EPROTOTYPE := -91;
+	.ENOPROTOOPT := -92;
+	.EPROTONOSUPPORT := -93;
+	.ESOCKTNOSUPPORT := -94;
+	.EOPNOTSUPP := -95;
+	.EPFNOSUPPORT := -96;
+	.EAFNOSUPPORT := -97;
+	.EADDRINUSE := -98;
+	.EADDRNOTAVAIL := -99;
+	.ENETDOWN := -100;
+	.ENETUNREACH := -101;
+	.ENETRESET := -102;
+	.ECONNABORTED := -103;
+	.ECONNRESET := -104;
+	.ENOBUFS := -105;
+	.EISCONN := -106;
+	.ENOTCONN := -107;
+	.ESHUTDOWN := -108;
+	.ETOOMANYREFS := -109;
+	.ETIMEDOUT := -110;
+	.ECONNREFUSED := -111;
+	.EHOSTDOWN := -112;
+	.EHOSTUNREACH := -113;
+	.EALREADY := -114;
+	.EINPROGRESS := -115;
+	.ESTALE := -116;
+	.EUCLEAN := -117;
+	.ENOTNAM := -118;
+	.ENAVAIL := -119;
+	.EISNAM := -120;
+	.EREMOTEIO := -121;
+	.EDQUOT := -122;
+	.ENOMEDIUM := -123;
+	.EMEDIUMTYPE := -124;
+	.ECANCELED := -125;
+	.ENOKEY := -126;
+	.EKEYEXPIRED := -127;
+	.EKEYREVOKED := -128;
+	.EKEYREJECTED := -129;
+	.EOWNERDEAD := -130;
+	.ENOTRECOVERABLE := -131;
+	.ERFKILL := -132;
+	.EHWPOISON := -133;
+};
+
+linux_rt_sigaction : func(signum : s32, action : linux_sigaction?, oldaction : linux_sigaction mut?, sigsetsize : s32 -> s32)
+{
+	return syscall4(13, signum, action, oldaction, sigsetsize);
+};
+
+linux_rt_sigreturn : func(-> s32)
+{
+	return syscall0(15);
+};
+
+linux_read : func(fd : u32 weak, buf : u8 mut? weak, count : u64 -> s64)
+{
+	return syscall3(0, fd, buf, count);
+};
+
+linux_write : func(fd : u32 weak, buf : u8? weak, count : u64 -> s64)
+{
+	return syscall3(1, fd, buf, count);
+};
+
+linux_open : func(filename_zstr : u8? weak, flags : s32 weak, mode : s32 weak -> linux_errno)
+{
+	return syscall3(2, filename_zstr, flags, mode)@s32@linux_errno;
+};
+
+linux_openat : func(dirfd : s32 weak, filename : u8?, flags : s32 weak, mode : s32 weak -> linux_errno)
+{
+	return syscall4(257, dirfd, filename, flags, mode)@s32@linux_errno;
+};
+
+linux_mkdirat : func(dirfd : s32 weak, pathname : u8?, mode : s32 weak -> linux_errno)
+{
+	return syscall3(258, dirfd, pathname, mode)@s32@linux_errno;
+};
+
+linux_close : func(fd : s32 -> linux_errno)
+{
+	return syscall1(3, fd)@s32@linux_errno;
+};
+
+linux_stat : func(path : u8?, statbuf : linux_stat_t mut? -> linux_errno)
+{
+	return syscall2(4, path, statbuf)@s32@linux_errno;
+};
+
+linux_dup2 : func(oldfd : s32, newfd : s32 -> linux_errno)
+{
+	return syscall2(33, oldfd, newfd)@s32@linux_errno;
+};
+
+linux_fstatat : func(dirfd : s32, filename : u8?, statbuf : linux_stat_t mut?, flag : s32 -> linux_errno)
+{
+	return syscall4(262, dirfd, filename, statbuf, flag)@s32@linux_errno;
+};
+
+linux_fork : func(-> s32)
+{
+	return syscall0(57);
+};
+
+linux_execve : func(filename : u8?, argv : u8??, envp : u8?? -> linux_errno)
+{
+	return syscall3(59, filename, argv, envp)@s32@linux_errno;
+};
+
+linux_execveat : func(dirfd : s32, filename : u8?, argv : u8??, envp : u8??, flags : s32 -> linux_errno)
+{
+	return syscall5(322, dirfd, filename, argv, envp, flags)@s32@linux_errno;
+};
+
+linux_exit : func(code : s32 weak ->)
+{
+	syscall1(60, code);
+	return;
+};
+
+linux_wait4 : func(pid : s32, stat_addr : s32 mut?, options : s32, rusage : v0 mut? -> linux_errno)
+{
+	return syscall4(61, pid, stat_addr, options, rusage)@s32@linux_errno;
+};
+
+PROT : enum(s32)
+{
+	.NONE := 0x0;
+	.READ := 0x1;
+	.WRITE := 0x2;
+	.EXEC := 0x4;
+};
+
+MAP : enum(s32)
+{
+	.SHARED := 0x1;
+	.PRIVATE := 0x2;
+	.SHARED_VALIDATE := 0x3;
+	.ANONYMOUS := 0x20;
+};
+
+linux_mmap : func(addr : v0? weak, length : u64, prot : PROT, flags : MAP, fd : s32, offset : s64 -> v0? weak)
+{
+	return syscall6(9, addr@u64, length, prot@s32, flags@s32, fd, offset)@u64;
+};
+
+linux_munmap : func(addr : v0? weak, length : u64 -> linux_errno)
+{
+	return syscall2(11, addr@u64, length)@s32@linux_errno;
+};
+
+linux_mprotect : func(addr : v0? weak, size : u64, prot : PROT -> linux_errno)
+{
+	return syscall3(10, addr@u64, size, prot@s32)@s32@linux_errno;
+};
+
+linux_getdents : func(fd : s32, dirents : linux_dirent mut?, count : u32 -> s64)
+{
+	return syscall3(78, fd, dirents, count);
+};
+
+linux_clock_gettime : func(clk_id : s32, tp : linux_timespec mut? -> linux_errno)
+{
+	return syscall2(228, clk_id, tp)@s32@linux_errno;
+};
+
+linux_arch_prctl : func(op : s32, addr : v0? -> linux_errno)
+{
+	return syscall2(158, op, addr)@s32@linux_errno;
+};
+
+linux_sigaction : struct
+{
+	handler : func(signum : s32 ->);
+	flags : s32;
+	restorer : func(->);
+	mask : u8[1024];
+};
+
+linux_siginfo_t : struct
+{
+	unused : u8[1024];
+};
+
+linux_timespec : struct
+{
+	tv_sec : u64;
+	tv_nsec : u64;
+};
+
+linux_stat_t : struct
+{
+	st_dev : u64;
+	st_ino : u64;
+	st_nlink : u64;
+
+	st_mode : u32;
+	st_uid : u32;
+	st_gid : u32;
+	mypad : u32;
+
+	st_rdev : u64;
+	st_size : s64;
+	st_blksize : s64;
+	st_blocks : s64;
+
+	st_atim : linux_timespec;
+	pad0 : u32;
+	st_mtim : linux_timespec;
+	pad1 : u32;
+	st_ctim : linux_timespec;
+	pad2 : u32;
+
+	pad3 : u64;
+	pad4 : u64;
+	pad5 : u64;
+};
+
+linux_dirent : struct
+{
+	d_ino : u64;
+	d_off : s64;
+	d_reclen : u16;
+	d_name : u8[256];
+};

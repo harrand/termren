@@ -1,0 +1,9 @@
+is_pow2 : func(n : u64 -> bool)
+{
+	return (n > 0) && ((n & (n - 1)) == 0);
+};
+
+log2 : asm(rax : u64 weak -> rax : u64 weak)
+{
+	bsr rax, rax
+};
