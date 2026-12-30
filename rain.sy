@@ -37,6 +37,39 @@ notrain ::= ~0;
 seed : u64 mut := 0;
 total_count : u64 mut := 0;
 time : u64 mut := 0;
+
+user_init : func(->)
+{
+	colour_blue();
+
+	rain_data.bitmap = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([rain_data.bitmap]));
+	i : u64 mut;
+	j : u64 mut;
+	for(i = 0; i < rain_bitmap_maximum_size; i = i + 1)
+	{
+		row ::= rain_data.bitmap # i;
+		[row] = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([[rain_data.bitmap]]));
+		for(j = 0; j < rain_bitmap_maximum_size; j = j + 1)
+		{
+			cell ::= [row] # j;
+			[cell] = ~0;
+		}
+	}
+};
+
+user_exit : func(->)
+{
+};
+
+user_update : func(w : u16, h : u16 ->)
+{
+	rain_update(w, h);
+	rain_draw(w, h);
+
+	simulation_period ::= (10000000.0 / (w@u64@f64 / 90.0))@u64;
+	nanosleep(simulation_period);
+};
+
 rand : func(max : u64 -> u64)
 {
 	out ::= (seed * 22695477 + 108947534875983749) % ((seed - 1) % 99999999999);
@@ -233,36 +266,4 @@ rain_spawn_random : func(row_max : u16 ->)
 	// spawn "random" new rain bit.
 	[[rain_data.bitmap # 0] # rand(row_max@_)] = total_count;
 	total_count = total_count + 1;
-};
-
-term_init : func(->)
-{
-	colour_blue();
-
-	rain_data.bitmap = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([rain_data.bitmap]));
-	i : u64 mut;
-	j : u64 mut;
-	for(i = 0; i < rain_bitmap_maximum_size; i = i + 1)
-	{
-		row ::= rain_data.bitmap # i;
-		[row] = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([[rain_data.bitmap]]));
-		for(j = 0; j < rain_bitmap_maximum_size; j = j + 1)
-		{
-			cell ::= [row] # j;
-			[cell] = ~0;
-		}
-	}
-};
-
-term_exit : func(->)
-{
-};
-
-term_update : func(w : u16, h : u16 ->)
-{
-	rain_update(w, h);
-	rain_draw(w, h);
-
-	simulation_period ::= (10000000.0 / (w@u64@f64 / 90.0))@u64;
-	nanosleep(simulation_period);
 };

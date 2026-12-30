@@ -69,6 +69,36 @@ snow_velocities ::= u8[12]
 	.11 := 1;
 };
 
+user_init : func(->)
+{
+	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
+	i : u64 mut;
+	j : u64 mut;
+	for(i = 0; i < snow_bitmap_maximum_size; i = i + 1)
+	{
+		row ::= snow_data.bitmap # i;
+		[row] = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([[snow_data.bitmap]]));
+		for(j = 0; j < snow_bitmap_maximum_size; j = j + 1)
+		{
+			cell ::= [row] # j;
+			[cell] = ~0;
+		}
+	}
+};
+
+user_exit : func(->)
+{
+};
+
+user_update : func(w : u16, h : u16 ->)
+{
+	snow_update(w, h);
+	snow_draw(w, h);
+
+	simulation_period ::= (50000000.0 / (w@u64@f64 / 90.0))@u64;
+	nanosleep(simulation_period);
+};
+
 snow_draw : func(w : u16, h : u16 ->)
 {
 	row : u16;
@@ -136,34 +166,4 @@ snow_spawn_random : func(row_max : u16 ->)
 	// spawn "random" new snow bit.
 	[[snow_data.bitmap # 0] # rand(row_max@_)] = total_count;
 	total_count = total_count + 1;
-};
-
-term_init : func(->)
-{
-	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
-	i : u64 mut;
-	j : u64 mut;
-	for(i = 0; i < snow_bitmap_maximum_size; i = i + 1)
-	{
-		row ::= snow_data.bitmap # i;
-		[row] = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([[snow_data.bitmap]]));
-		for(j = 0; j < snow_bitmap_maximum_size; j = j + 1)
-		{
-			cell ::= [row] # j;
-			[cell] = ~0;
-		}
-	}
-};
-
-term_exit : func(->)
-{
-};
-
-term_update : func(w : u16, h : u16 ->)
-{
-	snow_update(w, h);
-	snow_draw(w, h);
-
-	simulation_period ::= (50000000.0 / (w@u64@f64 / 90.0))@u64;
-	nanosleep(simulation_period);
 };

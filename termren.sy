@@ -35,19 +35,19 @@ envp : u8?? mut;
 _exiting : bool mut := false;
 
 $entrypoint $bare
-game_entrypoint : func(-> v0)
+termren_entrypoint_entrypoint : func(-> v0)
 {
 	collect_args_linux(ref argc, ref argv, ref envp);
-	game_main();
+	termren_entrypoint_main();
 };
 
 setup_signal_handler : func(->)
 {
 	act ::= linux_sigaction mut
 	{
-		.handler := game_signal_handler_ctrlc;
+		.handler := termren_entrypoint_signal_handler_ctrlc;
 		.flags := 0x14000000;
-		.restorer := game_signal_restorer_ctrlc;
+		.restorer := termren_entrypoint_signal_restorer_ctrlc;
 		.mask := zero;
 	};
 	ret ::= linux_rt_sigaction(2, ref act, zero, 8);
@@ -64,18 +64,18 @@ debugbreak : asm(->)
 	int3
 };
 
-game_signal_handler_ctrlc : func(signum : s32 ->) abi_sysv
+termren_entrypoint_signal_handler_ctrlc : func(signum : s32 ->) abi_sysv
 {
 	_exiting = true;
 };
 
 $bare
-game_signal_restorer_ctrlc : func(->) abi_sysv
+termren_entrypoint_signal_restorer_ctrlc : func(->) abi_sysv
 {
 	syscall0(15);
 };
 
-game_main : func(-> v0)
+termren_entrypoint_main : func(-> v0)
 {
 	setup_arenas();
 	setup_signal_handler();

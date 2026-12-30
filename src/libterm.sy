@@ -13,13 +13,15 @@ _libterm_init : func(->)
 	libterm_hide_cursor();
 	libterm_reset_cursor_pos();
 	libterm_flush();
-	term_init();
+
+	user_init();
+
 	_libterm_update();
 };
 
 _libterm_exit : func(->)
 {
-	term_exit();
+	user_exit();
 	libterm_show_cursor();
 	libterm_disable_alt();
 	libterm_flush();
@@ -33,7 +35,9 @@ _libterm_update : func(->)
 	libterm.columns = winsz.ws_col;
 
 	_libterm_resize_buf(libterm.rows@u64 * libterm.columns@u64);
-	term_update(libterm.columns, libterm.rows);
+
+	user_update(libterm.columns, libterm.rows);
+
 	libterm_flush();
 	libterm_clear();
 };
