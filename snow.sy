@@ -1,18 +1,32 @@
-== default ==
+== build ==
 {
 	$output_name("snow");
 	$add_build_file("termren.sy", "default");
 };
 
-snowsize : enum(s64 weak)
+== debug ==
 {
-	.max := 512;
+	$debug_symbols(true);
+	$set_optimization(0);
+	build();
 };
 
+== release ==
+{
+	$debug_symbols(false);
+	$set_optimization(3);
+	build();
+};
+
+== default ==
+{
+	debug();
+};
+
+snow_bitmap_maximum_size ::= 1024;
 snow_data_t : struct
 {
-	bitmap : u8[snowsize.max@s64][snowsize.max@s64];
-	drifts : u8[snowsize.max@s64];
+	bitmap : u8 mut? mut?;
 };
 snow_data : snow_data_t mut := zero;
 
@@ -81,11 +95,16 @@ snow_update : func(w : u16, h : u16 ->)
 	randsym ::= [snow_symbols # (rand(countof typeof(snow_symbols)))];
 	randnum ::= rand(w@_);
 	[[snow_data.bitmap # 0] # randnum] = randsym;
-	[snow_data.drifts # randnum] = rand(100)@u8;
 };
 
 term_init : func(->)
 {
+	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
+	i : u64 mut;
+	for(i = 0; i < snow_bitmap_maximum_size; i = i + 1)
+	{
+		[snow_data.bitmap # i] = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([[snow_data.bitmap]]));
+	}
 };
 
 term_update : func(w : u16, h : u16 ->)
