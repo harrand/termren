@@ -4,12 +4,15 @@
 	$add_build_file("termren.sy", "default");
 };
 
+snowsize : enum(s64 weak)
+{
+	.max := 512;
+};
+
 snow_data_t : struct
 {
-	width : u16;
-	height : u16;
-	bitmap : u8[1024][1024];
-	drifts : u8[1024];
+	bitmap : u8[snowsize.max@s64][snowsize.max@s64];
+	drifts : u8[snowsize.max@s64];
 };
 snow_data : snow_data_t mut := zero;
 
@@ -21,19 +24,29 @@ rand : func(max : u64 -> u64)
 	return out % max;
 };
 
-snow_draw : func(->)
+snow_symbols ::= u8[5]
+{
+	.0 := '*';
+	.1 := '.';
+	.2 := '+';
+	.3 := '"';
+	.4 := 39;
+};
+
+snow_draw : func(w : u16, h : u16 ->)
 {
 	row : u16;
 	col : u16;
 
-	for(row = 0; row < snow_data.height; row = row + 1)
+	for(row = 0; row < h; row = row + 1)
 	{
 		term_set_cursor_pos(row + 1, 1);
-		for(col = 0; col < snow_data.width; col = col + 1)
+		for(col = 0; col < w; col = col + 1)
 		{
-			if([[snow_data.bitmap # (row)] # col] != zero)
+			ch ::= [[snow_data.bitmap # (row)] # col];
+			if(ch != zero)
 			{
-				putchar('*');
+				putchar(ch);
 			}
 			else
 			{
@@ -43,14 +56,14 @@ snow_draw : func(->)
 	}
 };
 
-snow_update : func(->)
+snow_update : func(w : u16, h : u16 ->)
 {
 	row : s16;
 	col : s16;
 
-	for(row = snow_data.height - 2; row >= 0; row = row - 1)
+	for(row = h - 2; row >= 0; row = row - 1)
 	{
-		for(col = 0; col < snow_data.width@s16; col = col + 1)
+		for(col = 0; col < w@s16; col = col + 1)
 		{
 			this_snow ::= [snow_data.bitmap # row] # col;
 			next_snow ::= [snow_data.bitmap # (row + 1)] # col;
@@ -65,22 +78,21 @@ snow_update : func(->)
 	}
 
 	// spawn "random" new snow bit.
-	randnum ::= rand(snow_data.width@_);
-	[[snow_data.bitmap # 0] # randnum] = 1;
+	randsym ::= [snow_symbols # (rand(countof typeof(snow_symbols)))];
+	randnum ::= rand(w@_);
+	[[snow_data.bitmap # 0] # randnum] = randsym;
 	[snow_data.drifts # randnum] = rand(100)@u8;
 };
 
 term_init : func(->)
 {
-	snow_data.width = 80;
-	snow_data.height = 80;
-	[[snow_data.bitmap # 0] # 0] = 1;
+	//colour_blue();
 };
 
-term_update : func(->)
+term_update : func(w : u16, h : u16 ->)
 {
 	term_clear();
-	snow_update();
-	snow_draw();
-	nanosleep(50000000);
+	snow_update(w, h);
+	snow_draw(w, h);
+	nanosleep(10000000);
 };

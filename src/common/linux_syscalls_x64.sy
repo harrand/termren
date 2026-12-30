@@ -221,6 +221,11 @@ linux_dup2 : func(oldfd : s32, newfd : s32 -> linux_errno)
 	return syscall2(33, oldfd, newfd)@s32@linux_errno;
 };
 
+linux_ioctl : func(fd : s32, cmd : s32, arg : u64 weak -> s32)
+{
+	return syscall3(16, fd, cmd, arg);
+};
+
 linux_nanosleep : func(req : linux_timespec?, remain : linux_timespec mut? -> s32)
 {
 	return syscall2(35, req, remain);
@@ -356,4 +361,12 @@ linux_dirent : struct
 	d_off : s64;
 	d_reclen : u16;
 	d_name : u8[256];
+};
+
+linux_winsize : struct
+{
+	ws_row : u16;
+	ws_col : u16;
+	ws_xpixel : u16;
+	ws_ypixel : u16;
 };

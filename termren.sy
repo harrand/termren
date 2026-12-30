@@ -83,9 +83,13 @@ game_main : func(-> v0)
 	term_hide_cursor();
 	term_reset_cursor_pos();
 	term_init();
+
+	w : u16 mut;
+	h : u16 mut;
 	while(!exiting)
 	{
-		term_update();
+		term_winsize(ref h, ref w);
+		term_update(w, h);
 	}
 	term_show_cursor();
 	term_disable_alt();

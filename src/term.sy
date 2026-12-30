@@ -36,3 +36,11 @@ term_show_cursor : func(->)
 {
 	linux_write(1, "\x1b[?25h", 6);
 };
+
+term_winsize : func(out_rows : u16 mut?, out_cols : u16 mut? -> v0)
+{
+	winsz : linux_winsize mut;
+	linux_ioctl(1, 0x5413, ref winsz);
+	[out_rows] = winsz.ws_row;
+	[out_cols] = winsz.ws_col;
+};
