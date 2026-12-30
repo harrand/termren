@@ -1,6 +1,16 @@
+libterm_bwrite_enable_alt : func(w : bwriter mut? ->)
+{
+	bwrite_bytes(w, "\x1b[?1049h", 8);
+};
+
 libterm_enable_alt : func(->)
 {
 	linux_write(1, "\x1b[?1049h", 8);
+};
+
+libterm_bwrite_disable_alt : func(w : bwriter mut? ->)
+{
+	bwrite_bytes(w, "\x1b[?1049l", 8);
 };
 
 libterm_disable_alt : func(->)
@@ -8,14 +18,33 @@ libterm_disable_alt : func(->)
 	linux_write(1, "\x1b[?1049l", 8);
 };
 
+libterm_bwrite_clear : func(w : bwriter mut? ->)
+{
+	bwrite_bytes(w, "\x1b[2J\x1b[H", 7);
+};
+
 libterm_clear : func(->)
 {
 	linux_write(1, "\x1b[2J\x1b[H", 7);
 };
 
+libterm_bwrite_reset_cursor_pos : func(w : bwriter mut? ->)
+{
+	bwrite_bytes(w, "\x1b[H", 3);
+};
+
 libterm_reset_cursor_pos : func(->)
 {
 	linux_write(1, "\x1b[H", 3);
+};
+
+libterm_bwrite_set_cursor_pos : func(w : bwriter mut?, x : u16, y : u16 ->)
+{
+	bwrite_bytes(w, "\x1b[", 2);
+	bwrite_uint(w, x);
+	bwrite8(w, ':');
+	bwrite_uint(w, y);
+	bwrite8(w, 'H');
 };
 
 libterm_set_cursor_pos : func(x : u16, y : u16 ->)

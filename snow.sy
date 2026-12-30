@@ -18,11 +18,11 @@
 	build();
 };
 
-== default ==
-{
+== default == {
 	debug();
 };
 
+stream : bwriter mut := zero;
 snow_bitmap_maximum_size ::= 256;
 snow_data_t : struct
 {
@@ -57,16 +57,16 @@ snow_velocities ::= u8[12]
 {
 	.0 := 1;
 	.1 := 2;
-	.2 := 3;
+	.2 := 1;
 	.3 := 1;
 	.4 := 2;
 	.5 := 2;
-	.6 := 4;
+	.6 := 1;
 	.7 := 1;
-	.8 := 5;
+	.8 := 2;
 	.9 := 3;
 	.10 := 2;
-	.11 := 6;
+	.11 := 1;
 };
 
 snow_draw : func(w : u16, h : u16 ->)
@@ -76,18 +76,18 @@ snow_draw : func(w : u16, h : u16 ->)
 
 	for(row = 0; row < h; row = row + 1)
 	{
-		libterm_set_cursor_pos(row + 1, 1);
+		libterm_bwrite_set_cursor_pos(ref stream, row + 1, 1);
 		for(col = 0; col < w; col = col + 1)
 		{
 			id ::= [[snow_data.bitmap # (row)] # col];
 			if(id != notsnow)
 			{
 				ch ::= [snow_symbols # (id % countof typeof(snow_symbols))];
-				putchar(ch);
+				bwrite8(ref stream, ch);
 			}
 			else
 			{
-				putchar(' ');
+				bwrite8(ref stream, ' ');
 			}
 		}
 	}
@@ -119,6 +119,14 @@ snow_update : func(w : u16, h : u16 ->)
 			}
 		}
 	}
+
+	// clear bottom boundary
+	for(col = 0; col < w@s16; col = col + 1)
+	{
+		cell ::= [snow_data.bitmap # (h - 1)] # col;
+		[cell] = notsnow;
+	}
+
 	time = time + 1;
 	snow_spawn_random(w);
 };
@@ -132,6 +140,8 @@ snow_spawn_random : func(row_max : u16 ->)
 
 term_init : func(->)
 {
+	bwriter_create_native(ref stream, snow_bitmap_maximum_size * snow_bitmap_maximum_size, global_arena);
+
 	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
 	i : u64 mut;
 	j : u64 mut;
@@ -153,8 +163,11 @@ term_exit : func(->)
 
 term_update : func(w : u16, h : u16 ->)
 {
-	libterm_clear();
+	libterm_bwrite_clear(ref stream);
 	snow_update(w, h);
 	snow_draw(w, h);
-	nanosleep(50000000);
+	putchars(stream.buf, stream.cursor);
+	stream.cursor = 0;
+	simulation_period ::= (50000000.0 / (w@u64@f64 / 90.0))@u64;
+	nanosleep(simulation_period);
 };

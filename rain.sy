@@ -1,0 +1,273 @@
+== build ==
+{
+	$output_name("rain");
+	$add_build_file("termren.sy", "default");
+};
+
+== debug ==
+{
+	$debug_symbols(true);
+	$set_optimization(0);
+	build();
+};
+
+== release ==
+{
+	$debug_symbols(false);
+	$set_optimization(3);
+	build();
+};
+
+== default ==
+{
+	debug();
+};
+
+stream : bwriter mut := zero;
+rain_changedir_period ::= 1000;
+rain_leeway_cells ::= 20@u16;
+rain_bitmap_maximum_size ::= 256;
+rain_data_t : struct
+{
+	bitmap : u64 mut? mut?;
+};
+rain_data : rain_data_t mut := zero;
+
+notrain ::= ~0;
+
+seed : u64 mut := 0;
+total_count : u64 mut := 0;
+time : u64 mut := 0;
+rand : func(max : u64 -> u64)
+{
+	out ::= (seed * 22695477 + 108947534875983749) % ((seed - 1) % 99999999999);
+	seed = (out << 6) ^ 0xf765f8765f;
+	return out % max;
+};
+
+rain_symbols ::= u8[3]
+{
+	.0 := '/';
+	.1 := '|';
+	.2 := 92;
+};
+
+
+// randomised velocities
+rain_velocities ::= u8[12]
+{
+	.0 := 1;
+	.1 := 2;
+	.2 := 3;
+	.3 := 1;
+	.4 := 2;
+	.5 := 2;
+	.6 := 3;
+	.7 := 1;
+	.8 := 1;
+	.9 := 3;
+	.10 := 2;
+	.11 := 1;
+};
+
+raindrop_get_velocity : func(id : u64 -> u64)
+{
+	return [rain_velocities # ((id + 1) % countof typeof(rain_velocities))]@u64;
+};
+
+rain_dir : enum
+{
+	.left := 0;
+	.down := 1;
+	.right := 2;
+};
+
+raindrop_get_direction : func(id : u64 -> rain_dir)
+{
+	x ::= ((time / rain_changedir_period) % 4)@s64;
+	if(x == 3)
+	{
+		return rain_dir.down;
+	}
+	return x@rain_dir;
+};
+
+raindrop_get_symbol : func(id : u64 -> u8)
+{
+	return [rain_symbols # raindrop_get_direction(id)@s64];
+};
+
+rain_draw : func(w : u16, h : u16 ->)
+{
+	row : u16;
+	col : u16;
+
+	for(row = 0; row < h; row = row + 1)
+	{
+		libterm_bwrite_set_cursor_pos(ref stream, row + 1, 1);
+		for(col = 0; col < w; col = col + 1)
+		{
+			id ::= [[rain_data.bitmap # (row)] # col];
+			if(id != notrain)
+			{
+				bwrite8(ref stream, raindrop_get_symbol(id));
+			}
+			else
+			{
+				bwrite8(ref stream, ' ');
+			}
+		}
+	}
+};
+
+rain_update : func(w_ : u16, h_ : u16 ->)
+{
+	w ::= w_ + rain_leeway_cells;
+	h ::= h_ + rain_leeway_cells;
+
+	row : s16;
+	col : s16;
+
+// move downwards
+for(row = h - 2; row >= 0; row = row - 1)
+{
+    for(col = 0; col < w@s16; col = col + 1)
+    {
+        this_rain ::= [rain_data.bitmap # row] # col;
+        next_rain ::= [rain_data.bitmap # (row + 1)] # col;
+
+        if(([this_rain] != notrain) && ([next_rain] == notrain))
+        {
+            vel ::= raindrop_get_velocity([this_rain]);
+
+            if(time % vel == 0)
+            {
+                [next_rain] = [this_rain];
+                [this_rain] = notrain;
+            }
+        }
+    }
+}
+
+	// move left
+	for(row = 1; row < h@s16; row = row + 1)
+	{
+		for(col = 1; col < w@s16; col = col + 1)
+		{
+			this_rain ::= [rain_data.bitmap # row] # col;
+			prev_rain ::= [rain_data.bitmap # row] # (col - 1);
+			
+			if(([this_rain] != ~0) && ([prev_rain] == ~0))
+			{
+				dir ::= raindrop_get_direction([this_rain]);
+				vel ::= raindrop_get_velocity([this_rain]);
+				if((time) % vel == 0)
+				{
+					if(dir == rain_dir.left)
+					{
+						if((col - 1@s16) > 0)
+						{
+							[prev_rain] = [this_rain];
+						}
+						[this_rain] = ~0;
+					}
+				}
+			}
+		}
+	}
+
+	// move right
+	for(row = 1; row < h@s16; row = row + 1)
+	{
+		for(col = (w - 1)@s16; col >= 0; col = col - 1)
+		{
+			this_rain ::= [rain_data.bitmap # row] # col;
+			next_rain ::= [rain_data.bitmap # row] # (col + 1);
+			
+			if(([this_rain] != ~0) && ([next_rain] == ~0))
+			{
+				dir ::= raindrop_get_direction([this_rain]);
+				vel ::= raindrop_get_velocity([this_rain]);
+				if((time) % vel == 0)
+				{
+					if(dir == rain_dir.right)
+					{
+						if((col + 1@s16) > w@s16)
+						{
+							[prev_rain] = [this_rain];
+						}
+						[next_rain] = [this_rain];
+						[this_rain] = ~0;
+					}
+				}
+			}
+		}
+	}
+
+	// clear bottom boundary
+	for(col = 0; col < w@s16; col = col + 1)
+	{
+		cell ::= [rain_data.bitmap # (h - 1)] # col;
+		[cell] = notrain;
+	}
+
+	// clear right boundary
+	for(row = 0; row < h@s16; row = row + 1)
+	{
+		cell ::= [rain_data.bitmap # row] # (w - 1);
+		[cell] = notrain;
+	}
+
+	// clear left boundary
+	for(row = 0; row < h@s16; row = row + 1)
+	{
+		cell ::= [rain_data.bitmap # row] # 0;
+		[cell] = notrain;
+	}
+
+	time = time + 1;
+	rain_spawn_random(w);
+};
+
+rain_spawn_random : func(row_max : u16 ->)
+{
+	// spawn "random" new rain bit.
+	[[rain_data.bitmap # 0] # rand(row_max@_)] = total_count;
+	total_count = total_count + 1;
+};
+
+term_init : func(->)
+{
+	colour_blue();
+	bwriter_create_native(ref stream, rain_bitmap_maximum_size * rain_bitmap_maximum_size, global_arena);
+
+	rain_data.bitmap = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([rain_data.bitmap]));
+	i : u64 mut;
+	j : u64 mut;
+	for(i = 0; i < rain_bitmap_maximum_size; i = i + 1)
+	{
+		row ::= rain_data.bitmap # i;
+		[row] = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([[rain_data.bitmap]]));
+		for(j = 0; j < rain_bitmap_maximum_size; j = j + 1)
+		{
+			cell ::= [row] # j;
+			[cell] = ~0;
+		}
+	}
+};
+
+term_exit : func(->)
+{
+};
+
+term_update : func(w : u16, h : u16 ->)
+{
+	libterm_bwrite_clear(ref stream);
+	rain_update(w, h);
+	rain_draw(w, h);
+	putchars(stream.buf, stream.cursor);
+	stream.cursor = 0;
+
+	simulation_period ::= (10000000.0 / (w@u64@f64 / 90.0))@u64;
+	nanosleep(simulation_period);
+};
