@@ -27,7 +27,11 @@ _libterm_exit : func(->)
 
 _libterm_update : func(->)
 {
-	libterm_winsize(ref(libterm.rows), ref(libterm.columns));
+	winsz : linux_winsize mut;
+	linux_ioctl(1, 0x5413, ref winsz);
+	libterm.rows = winsz.ws_row;
+	libterm.columns = winsz.ws_col;
+
 	_libterm_resize_buf(libterm.rows@u64 * libterm.columns@u64);
 	term_update(libterm.columns, libterm.rows);
 	libterm_flush();
@@ -95,18 +99,12 @@ libterm_set_cursor_pos : func(x : u16, y : u16 ->)
 
 libterm_hide_cursor : func(->)
 {
-	linux_write(1, "\x1b[?25l", 6);
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[?25l", 6);
 };
 
 libterm_show_cursor : func(->)
 {
-	linux_write(1, "\x1b[?25h", 6);
-};
-
-libterm_winsize : func(out_rows : u16 mut?, out_cols : u16 mut? -> v0)
-{
-	winsz : linux_winsize mut;
-	linux_ioctl(1, 0x5413, ref winsz);
-	[out_rows] = winsz.ws_row;
-	[out_cols] = winsz.ws_col;
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[?25h", 6);
 };
