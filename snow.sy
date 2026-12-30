@@ -54,7 +54,7 @@ snow_draw : func(w : u16, h : u16 ->)
 
 	for(row = 0; row < h; row = row + 1)
 	{
-		term_set_cursor_pos(row + 1, 1);
+		libterm_set_cursor_pos(row + 1, 1);
 		for(col = 0; col < w; col = col + 1)
 		{
 			ch ::= [[snow_data.bitmap # (row)] # col];
@@ -107,9 +107,13 @@ term_init : func(->)
 	}
 };
 
+term_exit : func(->)
+{
+};
+
 term_update : func(w : u16, h : u16 ->)
 {
-	term_clear();
+	libterm_clear();
 	snow_update(w, h);
 	snow_draw(w, h);
 	nanosleep(10000000);

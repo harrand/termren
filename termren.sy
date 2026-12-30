@@ -79,20 +79,21 @@ game_main : func(-> v0)
 {
 	setup_arenas();
 	setup_signal_handler();
-	term_enable_alt();
-	term_hide_cursor();
-	term_reset_cursor_pos();
+	libterm_enable_alt();
+	libterm_hide_cursor();
+	libterm_reset_cursor_pos();
 	term_init();
 
 	w : u16 mut;
 	h : u16 mut;
 	while(!exiting)
 	{
-		term_winsize(ref h, ref w);
+		libterm_winsize(ref h, ref w);
 		term_update(w, h);
 	}
-	term_show_cursor();
-	term_disable_alt();
+	term_exit();
+	libterm_show_cursor();
+	libterm_disable_alt();
 	linux_exit(0);
 };
 

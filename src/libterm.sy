@@ -1,24 +1,24 @@
-term_enable_alt : func(->)
+libterm_enable_alt : func(->)
 {
 	linux_write(1, "\x1b[?1049h", 8);
 };
 
-term_disable_alt : func(->)
+libterm_disable_alt : func(->)
 {
 	linux_write(1, "\x1b[?1049l", 8);
 };
 
-term_clear : func(->)
+libterm_clear : func(->)
 {
 	linux_write(1, "\x1b[2J\x1b[H", 7);
 };
 
-term_reset_cursor_pos : func(->)
+libterm_reset_cursor_pos : func(->)
 {
 	linux_write(1, "\x1b[H", 3);
 };
 
-term_set_cursor_pos : func(x : u16, y : u16 ->)
+libterm_set_cursor_pos : func(x : u16, y : u16 ->)
 {
 	linux_write(1, "\x1b[", 2);
 	putuint(x);
@@ -27,17 +27,17 @@ term_set_cursor_pos : func(x : u16, y : u16 ->)
 	putchar('H');
 };
 
-term_hide_cursor : func(->)
+libterm_hide_cursor : func(->)
 {
 	linux_write(1, "\x1b[?25l", 6);
 };
 
-term_show_cursor : func(->)
+libterm_show_cursor : func(->)
 {
 	linux_write(1, "\x1b[?25h", 6);
 };
 
-term_winsize : func(out_rows : u16 mut?, out_cols : u16 mut? -> v0)
+libterm_winsize : func(out_rows : u16 mut?, out_cols : u16 mut? -> v0)
 {
 	winsz : linux_winsize mut;
 	linux_ioctl(1, 0x5413, ref winsz);
