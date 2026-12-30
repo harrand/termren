@@ -24,7 +24,7 @@
 };
 
 rain_changedir_period ::= 1000;
-rain_leeway_cells ::= 20@u16;
+rain_leeway_cells ::= 60@u16;
 rain_bitmap_maximum_size ::= 256;
 rain_data_t : struct
 {
@@ -40,8 +40,6 @@ time : u64 mut := 0;
 
 user_init : func(->)
 {
-	colour_blue();
-
 	rain_data.bitmap = arena_alloc(global_arena, rain_bitmap_maximum_size * sizeof typeof([rain_data.bitmap]));
 	i : u64 mut;
 	j : u64 mut;
@@ -116,12 +114,13 @@ rain_dir : enum
 
 raindrop_get_direction : func(id : u64 -> rain_dir)
 {
-	x ::= ((time / rain_changedir_period) % 4)@s64;
-	if(x == 3)
-	{
-		return rain_dir.down;
-	}
-	return x@rain_dir;
+	//x ::= ((time / rain_changedir_period) % 4)@s64;
+	//if(x == 3)
+	//{
+	//	return rain_dir.down;
+	//}
+	//return x@rain_dir;
+	return rain_dir.left;
 };
 
 raindrop_get_symbol : func(id : u64 -> u8)
@@ -131,6 +130,7 @@ raindrop_get_symbol : func(id : u64 -> u8)
 
 rain_draw : func(w : u16, h : u16 ->)
 {
+	bwrite_colour_blue(ref(libterm.stream));
 	row : u16;
 	col : u16;
 
