@@ -18,11 +18,11 @@
 	build();
 };
 
-== default == {
+== default ==
+{
 	debug();
 };
 
-stream : bwriter mut := zero;
 snow_bitmap_maximum_size ::= 256;
 snow_data_t : struct
 {
@@ -76,18 +76,18 @@ snow_draw : func(w : u16, h : u16 ->)
 
 	for(row = 0; row < h; row = row + 1)
 	{
-		libterm_bwrite_set_cursor_pos(ref stream, row + 1, 1);
+		libterm_set_cursor_pos(row + 1, 1);
 		for(col = 0; col < w; col = col + 1)
 		{
 			id ::= [[snow_data.bitmap # (row)] # col];
 			if(id != notsnow)
 			{
 				ch ::= [snow_symbols # (id % countof typeof(snow_symbols))];
-				bwrite8(ref stream, ch);
+				libterm_write8(ch);
 			}
 			else
 			{
-				bwrite8(ref stream, ' ');
+				libterm_write8(' ');
 			}
 		}
 	}
@@ -140,8 +140,6 @@ snow_spawn_random : func(row_max : u16 ->)
 
 term_init : func(->)
 {
-	bwriter_create_native(ref stream, snow_bitmap_maximum_size * snow_bitmap_maximum_size, global_arena);
-
 	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
 	i : u64 mut;
 	j : u64 mut;
@@ -163,11 +161,9 @@ term_exit : func(->)
 
 term_update : func(w : u16, h : u16 ->)
 {
-	libterm_bwrite_clear(ref stream);
 	snow_update(w, h);
 	snow_draw(w, h);
-	putchars(stream.buf, stream.cursor);
-	stream.cursor = 0;
+
 	simulation_period ::= (50000000.0 / (w@u64@f64 / 90.0))@u64;
 	nanosleep(simulation_period);
 };

@@ -32,7 +32,7 @@ argc : s64 mut;
 argv : u8?? mut;
 envp : u8?? mut;
 
-exiting : bool mut := false;
+_exiting : bool mut := false;
 
 $entrypoint $bare
 game_entrypoint : func(-> v0)
@@ -66,7 +66,7 @@ debugbreak : asm(->)
 
 game_signal_handler_ctrlc : func(signum : s32 ->) abi_sysv
 {
-	exiting = true;
+	_exiting = true;
 };
 
 $bare
@@ -79,21 +79,15 @@ game_main : func(-> v0)
 {
 	setup_arenas();
 	setup_signal_handler();
-	libterm_enable_alt();
-	libterm_hide_cursor();
-	libterm_reset_cursor_pos();
-	term_init();
+	_libterm_init();
 
 	w : u16 mut;
 	h : u16 mut;
-	while(!exiting)
+	while(!_exiting)
 	{
-		libterm_winsize(ref h, ref w);
-		term_update(w, h);
+		_libterm_update();
 	}
-	term_exit();
-	libterm_show_cursor();
-	libterm_disable_alt();
+	_libterm_exit();
 	linux_exit(0);
 };
 

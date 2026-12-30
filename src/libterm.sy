@@ -1,59 +1,96 @@
-libterm_bwrite_enable_alt : func(w : bwriter mut? ->)
+libterm_t : struct
 {
-	bwrite_bytes(w, "\x1b[?1049h", 8);
+	stream : bwriter mut;
+	rows : u16;
+	columns : u16;
+};
+libterm : libterm_t mut := zero;
+
+_libterm_init : func(->)
+{
+	bwriter_create_native(ref(libterm.stream), 1024, global_arena);
+	libterm_enable_alt();
+	libterm_hide_cursor();
+	libterm_reset_cursor_pos();
+	libterm_flush();
+	term_init();
+	_libterm_update();
+};
+
+_libterm_exit : func(->)
+{
+	term_exit();
+	libterm_show_cursor();
+	libterm_disable_alt();
+	libterm_flush();
+};
+
+_libterm_update : func(->)
+{
+	libterm_winsize(ref(libterm.rows), ref(libterm.columns));
+	_libterm_resize_buf(libterm.rows@u64 * libterm.columns@u64);
+	term_update(libterm.columns, libterm.rows);
+	libterm_flush();
+	libterm_clear();
+};
+
+// resize the stream buffer. invalidates all data if the size is different from before..
+_libterm_resize_buf : func(sz : u64 ->)
+{
+	_bwriter_ensure(ref(libterm.stream), sz);
+};
+
+libterm_write8 : func(ch : u8 ->)
+{
+	w ::= ref(libterm.stream);
+	bwrite8(w, ch);
+};
+
+libterm_write : func(buf : u8?, len : u64 ->)
+{
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, buf, len);
+};
+
+libterm_flush : func(->)
+{
+	// clear.
+	putchars(libterm.stream.buf, libterm.stream.cursor);
+	libterm.stream.cursor = 0;
 };
 
 libterm_enable_alt : func(->)
 {
-	linux_write(1, "\x1b[?1049h", 8);
-};
-
-libterm_bwrite_disable_alt : func(w : bwriter mut? ->)
-{
-	bwrite_bytes(w, "\x1b[?1049l", 8);
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[?1049h", 8);
 };
 
 libterm_disable_alt : func(->)
 {
-	linux_write(1, "\x1b[?1049l", 8);
-};
-
-libterm_bwrite_clear : func(w : bwriter mut? ->)
-{
-	bwrite_bytes(w, "\x1b[2J\x1b[H", 7);
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[?1049l", 8);
 };
 
 libterm_clear : func(->)
 {
-	linux_write(1, "\x1b[2J\x1b[H", 7);
-};
-
-libterm_bwrite_reset_cursor_pos : func(w : bwriter mut? ->)
-{
-	bwrite_bytes(w, "\x1b[H", 3);
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[2J\x1b[H", 7);
 };
 
 libterm_reset_cursor_pos : func(->)
 {
-	linux_write(1, "\x1b[H", 3);
+	w ::= ref(libterm.stream);
+	bwrite_bytes(w, "\x1b[H", 3);
 };
 
-libterm_bwrite_set_cursor_pos : func(w : bwriter mut?, x : u16, y : u16 ->)
+libterm_set_cursor_pos : func(x : u16, y : u16 ->)
 {
+	w ::= ref(libterm.stream);
 	bwrite_bytes(w, "\x1b[", 2);
 	bwrite_uint(w, x);
 	bwrite8(w, ':');
 	bwrite_uint(w, y);
 	bwrite8(w, 'H');
-};
-
-libterm_set_cursor_pos : func(x : u16, y : u16 ->)
-{
-	linux_write(1, "\x1b[", 2);
-	putuint(x);
-	putchar(':');
-	putuint(y);
-	putchar('H');
 };
 
 libterm_hide_cursor : func(->)
