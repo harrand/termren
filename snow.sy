@@ -23,14 +23,18 @@
 	debug();
 };
 
-snow_bitmap_maximum_size ::= 1024;
+snow_bitmap_maximum_size ::= 256;
 snow_data_t : struct
 {
-	bitmap : u8 mut? mut?;
+	bitmap : u64 mut? mut?;
 };
 snow_data : snow_data_t mut := zero;
 
+notsnow ::= ~0;
+
 seed : u64 mut := 0;
+total_count : u64 mut := 0;
+time : u64 mut := 0;
 rand : func(max : u64 -> u64)
 {
 	out ::= (seed * 22695477 + 108947534875983749) % ((seed - 1) % 99999999999);
@@ -47,6 +51,24 @@ snow_symbols ::= u8[5]
 	.4 := 39;
 };
 
+
+// randomised velocities
+snow_velocities ::= u8[12]
+{
+	.0 := 1;
+	.1 := 2;
+	.2 := 3;
+	.3 := 1;
+	.4 := 2;
+	.5 := 2;
+	.6 := 4;
+	.7 := 1;
+	.8 := 5;
+	.9 := 3;
+	.10 := 2;
+	.11 := 6;
+};
+
 snow_draw : func(w : u16, h : u16 ->)
 {
 	row : u16;
@@ -57,9 +79,10 @@ snow_draw : func(w : u16, h : u16 ->)
 		libterm_set_cursor_pos(row + 1, 1);
 		for(col = 0; col < w; col = col + 1)
 		{
-			ch ::= [[snow_data.bitmap # (row)] # col];
-			if(ch != zero)
+			id ::= [[snow_data.bitmap # (row)] # col];
+			if(id != notsnow)
 			{
+				ch ::= [snow_symbols # (id % countof typeof(snow_symbols))];
 				putchar(ch);
 			}
 			else
@@ -75,6 +98,7 @@ snow_update : func(w : u16, h : u16 ->)
 	row : s16;
 	col : s16;
 
+	// move downwards
 	for(row = h - 2; row >= 0; row = row - 1)
 	{
 		for(col = 0; col < w@s16; col = col + 1)
@@ -82,28 +106,44 @@ snow_update : func(w : u16, h : u16 ->)
 			this_snow ::= [snow_data.bitmap # row] # col;
 			next_snow ::= [snow_data.bitmap # (row + 1)] # col;
 			is_next : bool mut := false;
-			if(([this_snow] != zero) == ([next_snow] == zero))
+			
+			if(([this_snow] != ~0) && ([next_snow] == ~0))
 			{
-				[next_snow] = [this_snow];
-				[this_snow] = 0;
-				is_next = true;
+				vel ::= [snow_velocities # (([this_snow] + 1) % countof typeof(snow_velocities))]@u64;
+				if(time % vel == 0)
+				{
+					[next_snow] = [this_snow];
+					[this_snow] = ~0;
+					is_next = true;
+				}
 			}
 		}
 	}
+	time = time + 1;
+	snow_spawn_random(w);
+};
 
+snow_spawn_random : func(row_max : u16 ->)
+{
 	// spawn "random" new snow bit.
-	randsym ::= [snow_symbols # (rand(countof typeof(snow_symbols)))];
-	randnum ::= rand(w@_);
-	[[snow_data.bitmap # 0] # randnum] = randsym;
+	[[snow_data.bitmap # 0] # rand(row_max@_)] = total_count;
+	total_count = total_count + 1;
 };
 
 term_init : func(->)
 {
 	snow_data.bitmap = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([snow_data.bitmap]));
 	i : u64 mut;
+	j : u64 mut;
 	for(i = 0; i < snow_bitmap_maximum_size; i = i + 1)
 	{
-		[snow_data.bitmap # i] = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([[snow_data.bitmap]]));
+		row ::= snow_data.bitmap # i;
+		[row] = arena_alloc(global_arena, snow_bitmap_maximum_size * sizeof typeof([[snow_data.bitmap]]));
+		for(j = 0; j < snow_bitmap_maximum_size; j = j + 1)
+		{
+			cell ::= [row] # j;
+			[cell] = ~0;
+		}
 	}
 };
 
@@ -116,5 +156,5 @@ term_update : func(w : u16, h : u16 ->)
 	libterm_clear();
 	snow_update(w, h);
 	snow_draw(w, h);
-	nanosleep(10000000);
+	nanosleep(50000000);
 };

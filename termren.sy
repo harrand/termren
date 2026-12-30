@@ -101,8 +101,8 @@ nanosleep : func(nanos : u64 ->)
 {
 	req ::= linux_timespec
 	{
-		.tv_sec := 0;
-		.tv_nsec := nanos;
+		.tv_sec := nanos / 1000000000;
+		.tv_nsec := nanos % 1000000000;
 	};
 	linux_nanosleep(ref req, zero);
 };
