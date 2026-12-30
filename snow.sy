@@ -1,6 +1,6 @@
 == default ==
 {
-	$output_name("termsnow");
+	$output_name("snow");
 	$add_build_file("termren.sy", "default");
 };
 
@@ -86,7 +86,6 @@ snow_update : func(w : u16, h : u16 ->)
 
 term_init : func(->)
 {
-	//colour_blue();
 };
 
 term_update : func(w : u16, h : u16 ->)
