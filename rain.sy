@@ -120,7 +120,7 @@ raindrop_get_direction : func(id : u64 -> rain_dir)
 	//	return rain_dir.down;
 	//}
 	//return x@rain_dir;
-	return rain_dir.left;
+	return rain_dir.right;
 };
 
 raindrop_get_symbol : func(id : u64 -> u8)
@@ -264,6 +264,7 @@ rain_update : func(w_ : u16, h_ : u16 ->)
 rain_spawn_random : func(row_max : u16 ->)
 {
 	// spawn "random" new rain bit.
-	[[rain_data.bitmap # 0] # rand(row_max@_)] = total_count;
+	xcoord ::= rand(row_max@_);
+	[[rain_data.bitmap # 0] # xcoord] = total_count;
 	total_count = total_count + 1;
 };

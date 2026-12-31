@@ -91,6 +91,7 @@ termren_entrypoint_main : func(-> v0)
 	while(!_exiting)
 	{
 		_libterm_update();
+		arena_clear(scratch_arena);
 	}
 	_libterm_exit();
 	linux_exit(0);
